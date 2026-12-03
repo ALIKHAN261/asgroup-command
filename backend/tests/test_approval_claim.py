@@ -73,6 +73,8 @@ class ApprovalClaimTests(unittest.TestCase):
         for reason in (
             "enter password into the form",
             "submit login form",
+            "submit sign-in form",
+            "open the login form",
             "enter the OTP code",
             "complete 2FA challenge",
             "solve CAPTCHA",
