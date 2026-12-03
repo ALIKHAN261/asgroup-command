@@ -1,0 +1,29 @@
+name: AS GROUP Command CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile backend modules
+        run: python -m compileall -q backend
+
+      - name: Run approval and safety regression tests
+        run: python -m unittest discover -s backend/tests -v
