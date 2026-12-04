@@ -264,3 +264,20 @@ frontend/                static dashboard → deploy to Vercel
 | Dashboard can't reach backend | Backend must be running; from phone use Tailscale IP, not localhost |
 | An agent card shows `error` | Click it — activity feed has the traceback; fix `backend/agents/<name>.py`, restart |
 | Port 8000 busy | Change `port:` in config.yaml |
+
+## Developer validation
+
+From the repository root on Python 3.12 or newer:
+
+```bat
+python -m compileall -q backend
+python -m unittest discover -s backend/tests -v
+```
+
+The automated checks include concurrent approval-claim tests. The approval
+endpoint atomically marks a pending item approved or rejected before any
+approved PC-control action can run; repeated or concurrent requests cannot
+execute the same approval twice. PC control still requires an authenticated
+manual approval. Password, OTP, 2FA, CAPTCHA, and login-submit reasons remain
+blocked.
+

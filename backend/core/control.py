@@ -50,8 +50,11 @@ def available():
 def is_auto_allowed(action):
     return action in _auto_allow
 
-_HARD_BLOCK_WORDS = ("password", "otp", "2fa", "two-factor", "captcha",
-                     "login-submit", "sign-in-submit")
+_HARD_BLOCK_WORDS = (
+    "password", "otp", "2fa", "two-factor", "captcha",
+    "login-submit", "sign-in-submit", "submit login", "submit sign-in",
+    "submit signin", "login form", "sign-in form", "signin form",
+)
 
 def hard_blocked(reason):
     r = (reason or "").lower()

@@ -102,10 +102,19 @@ def approvals(status: str = "pending"):
 def decide(approval_id: int, body: Decision):
     if body.decision not in ("approved", "rejected"):
         return {"ok": False, "error": "decision must be approved|rejected"}
+
+    # Read the proposal, then atomically claim its pending state BEFORE any
+    # external/PC action. Concurrent approval requests may both read pending,
+    # but only one can win the SQLite UPDATE in store.decide_approval().
     item = store.get_approval(approval_id)
     if not item or item["status"] != "pending":
         return {"ok": False, "error": "not found or already decided"}
-    # Control proposals execute the moment you approve them.
+
+    claimed = store.decide_approval(approval_id, body.decision)
+    if not claimed:
+        return {"ok": False, "error": "not found or already decided"}
+
+    # Control proposals execute only for the request that claimed approval.
     exec_result = None
     if item.get("kind") == "control" and body.decision == "approved":
         import json
@@ -115,12 +124,13 @@ def decide(approval_id: int, body: Decision):
             exec_result = {"ok": ok, "message": msg}
         except Exception as e:
             exec_result = {"ok": False, "message": f"{type(e).__name__}: {e}"}
-    ok = store.decide_approval(approval_id, body.decision)
-    if ok:
-        store.log("you", "ok",
-                  f"#{approval_id} {body.decision}" +
-                  (f" → {exec_result['message']}" if exec_result else ""))
-    return {"ok": ok, "executed": exec_result}
+
+    log_kind = "error" if exec_result and not exec_result["ok"] else "ok"
+    log_message = f"#{approval_id} {body.decision}"
+    if exec_result:
+        log_message += f" → {exec_result['message']}"
+    store.log("you", log_kind, log_message)
+    return {"ok": True, "executed": exec_result}
 
 @app.post("/api/command", dependencies=[Depends(require_token)])
 def command(body: Command):
